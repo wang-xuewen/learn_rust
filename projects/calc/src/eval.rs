@@ -515,7 +515,7 @@ impl Evaluate for Expr {
         }
     }
 }
-// todo
+
 // 条件编译属性，意思是：只有在运行测试（cargo test）时才编译这段代码，
 // 普通构建（cargo build / cargo run）时会被完全排除。
 // cfg 是条件编译，test 是配置项。cargo test 会自动设置 cfg(test)，cargo build 不会
@@ -685,6 +685,15 @@ mod tests {
             crate::ast::Stmt::Expr(expr) => expr.evaluate(&Context::new()).expect_err("定义域错误"),
             other => panic!("期望表达式，实际是 {other:?}"),
         };
+        // 断言 err 是否是 CalcError::DomainError 这个变体（不管它内部字段的具体值是什么）。
+        // CalcError::DomainError { .. } 是模式，{ .. } 表示"忽略所有字段"
+        // 因为 CalcError::DomainError 可能带有字段（比如具体的错误信息、数值等），
+        // 你只关心是不是这个变体，不关心字段内容。matches! 正好用来做这种"只判类型不判值"的检查，而且比写完整 match 更简洁。
+        // 等价的 match 写法（啰嗦）
+        // let is_domain_error = match err {
+        //     CalcError::DomainError { .. } => true,
+        //     _ => false,
+        // };
         assert!(matches!(err, CalcError::DomainError { .. }));
     }
 

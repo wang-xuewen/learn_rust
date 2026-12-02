@@ -22,12 +22,12 @@ pub struct Lexer<'a> {
     /// 原始输入，只借用不拥有。
     input: &'a str,
 
-    // 为什么 chars 没提 input，却和 input 绑定
-    // 它们没有用名字互相引用，但都用同一个 'a 参数。这个 'a 是「整个 Lexer 结构体所借用的那块字符串的寿命」。
-    // CharIndices<'a> 的 <'a> 不是凭空写的，它表示「这个迭代器借用的字符串的寿命」。
-    // 结构体中 input 和 chars 共享同一个 'a'，所以虽然代码里没有写 chars 引用 input，
-    // 但生命周期参数 'a 已经把两者在编译期牢牢绑在一起——这就是 Rust 用「生命周期参数」
-    // 而非「字段互相引用」来表达「多个借用指向同一块内存且同寿」的方式。
+    // CharIndices 是对字符串 &'a str 进行迭代的迭代器，每次产出一个 (usize, char) 元组：
+    // 第一个元素是该字符的字节偏移量（byte index），
+    // 第二个元素是字符本身（char，即 Unicode 标量值）。
+    // Peekable: 可偷窥的，可预览的；
+
+    // 想要业务上强制input 和 chars同源，必须在 `new` 构造函数里绑定：
 
     /// 带下标的字符迭代器；`Peekable` 让我们能「偷看」下一个字符而不消耗它。
     chars: Peekable<CharIndices<'a>>,
@@ -74,6 +74,10 @@ impl<'a> Lexer<'a> {
                     text.push(ch);
                     self.chars.next();
                     // 指数部分可以带符号：1e-9
+                    // peek() 返回 Option<&(usize, char)>,
+                    // 外层 Some(...)：匹配 Option 的 Some 分支
+                    // 对右侧值做模式匹配，模式匹配成功 → 绑定变量、执行块；失败 → 跳过
+                    // CharIndices<'a> 定义中  Item = (usize, char)
                     if let Some(&(_, sign)) = self.chars.peek() {
                         if sign == '+' || sign == '-' {
                             text.push(sign);
@@ -94,7 +98,7 @@ impl<'a> Lexer<'a> {
             }),
         }
     }
-
+// todo
     /// 扫描标识符（变量名 / 函数名）：字母或 `_` 开头，后接字母、数字、`_`。
     fn scan_ident(&mut self, first: char, start: usize) -> Token {
         let mut name = String::from(first);
