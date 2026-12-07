@@ -98,11 +98,12 @@ impl<'a> Lexer<'a> {
             }),
         }
     }
-// todo
+
     /// 扫描标识符（变量名 / 函数名）：字母或 `_` 开头，后接字母、数字、`_`。
     fn scan_ident(&mut self, first: char, start: usize) -> Token {
         let mut name = String::from(first);
         while let Some(&(_, ch)) = self.chars.peek() {
+            // 判断一个字符是否既是字母（alphabetic）又是数字（numeric）
             if ch.is_alphanumeric() || ch == '_' {
                 name.push(ch);
                 self.chars.next();
@@ -122,6 +123,10 @@ impl<'a> Lexer<'a> {
 // fn next(&mut self) -> Option<Self::Item> —— 全程只用到 self，
 // 没有任何地方需要把生命周期写出来。既然用不到名字，就没必要起名，用 _ 更简洁。
 impl Iterator for Lexer<'_> {
+    // 关联类型
+    // Iterator 用关联类型而非 Iterator<T>，好处是每个类型只能有一种"产出类型"，
+    // 调用方不必到处写 Iterator<Item = ...>，next() 的返回类型也无需额外标注。
+    // 就是说，实现trait时指定关联类型后，后续就定型了，不用每次使用的时候再指定类型
     type Item = Result<Token, CalcError>;
 
     fn next(&mut self) -> Option<Self::Item> {
@@ -190,10 +195,20 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, CalcError> {
     // Iterator 中 next方法的实现方式会影响collect返回结果吗
     // 会，而且 next() 的实现完全决定了 collect() 的结果——collect() 本身没有任何逻辑，
     // 它就是「反复调 next()，把每次拿到的值存起来，直到 next() 返回 None」。
+
+    // 这些都是在标准库中实现的
+    // Result 的实现
+    // 源码位于 library/core/src/result.rs,实现了“遇 Err 即短路”的聚合逻辑
+    //  impl<A, E, V: FromIterator<A>> FromIterator<Result<A, E>> for Result<V, E> {
+    //     fn from_iter<I: IntoIterator<Item = Result<A, E>>>(iter: I) -> Result<V, E> {
+    //         iter::try_process(iter.into_iter(), |i| i.collect())
+    //     }
+    // }
 }
 
 #[cfg(test)]
 mod tests {
+    // 从当前模块的父模块中导入所有公开的项
     use super::*;
 
     /// 只取 token 类型，忽略位置，方便断言。
@@ -264,6 +279,9 @@ mod tests {
 
     #[test]
     fn tokenize_records_position() {
+        // - `expect_err` 是 `Result` 的方法：**期望这个结果是错误（Err）**
+        // - 如果真的是 `Err`：拿到里面的错误值，赋值给 `tokens`
+        // - 如果意外是 `Ok`（分词居然成功了）：程序直接 panic，打印后面的提示字符串：`\`$\` 应该被拒绝`
         let tokens = tokenize("1 + $").expect_err("`$` 应该被拒绝");
         assert_eq!(tokens, CalcError::UnexpectedChar { ch: '$', pos: 4 });
     }
@@ -271,7 +289,23 @@ mod tests {
     #[test]
     fn tokenize_rejects_bad_number() {
         let err = tokenize("1e").expect_err("`1e` 不是合法数字");
+        // Rust 宏，判断 err 是否匹配某个模式，返回 bool。
+        // 大致等价于 match err { pattern => true, _ => false }。
+        // CalcError::InvalidNumber { pos: 0, .. }：模式匹配，
+        // 要求错误是 InvalidNumber 变体，且它的 pos 字段等于 0；
+        // .. 表示忽略其他字段（这里实际还有 text 和 reason），不关心它们的值。
         assert!(matches!(err, CalcError::InvalidNumber { pos: 0, .. }));
+
+        // 为什么前面用 assert_eq,这里却用match宏
+        // 核心原因是两个测试想验证的强度不一样：前者可以精确构造完整期望值，
+        // 后者只想验证「错误类型 + 位置」，不想绑定不稳定的错误文本。
+
+        //### `assert!(condition)`
+        // 只判断**布尔条件是否为 true**。
+
+        // ### `assert_eq!(a, b)`
+        // 判断 **`a == b`**，专门用来判相等。
+
     }
 
     #[test]

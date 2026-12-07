@@ -14,11 +14,24 @@
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::process::ExitCode;
 
+// 能这么写，是因为lib.rs中已经重新导出了。
+// lib.rs是一个独立的另外的crate,详细说明请看lib.rs中的注释
 use calc::{format_number, functions, Output, Session};
 
-// env!("CARGO_PKG_VERSION") 是编译期宏，
-// cargo 会在编译时把 Cargo.toml 里的版本号字符串直接替换进来
-/// 版本号来自 `Cargo.toml`，由编译器在编译期展开。
+// env! 是 Rust 的一个内置宏，它的作用是在编译期（而不是运行期）读取环境变量，
+// 并把它的值直接硬编码（替换）到你的代码里。
+// 环境变量主要有以下几个来源：
+// 1. Cargo 读取 Cargo.toml，提取元数据
+//    注意：Cargo 只会把 Cargo.toml 中特定的、预先定义好的字段暴露为 CARGO_PKG_* 环境变量，
+//    而不是把整个文件里你写的所有键都一股脑塞进去。
+// 2. Cargo 注入环境变量并调用 rustc。比如：CARGO_PKG_VERSION="0.1.0" CARGO_PKG_NAME="calc" rustc src/main.rs
+// 3. 来自 Cargo 运行上下文的信息。比如：CARGO_MANIFEST_DIR - 你的 Cargo.toml 所在的绝对路径等
+// 4. 来自 build.rs 的注入。如果你的项目有 build.rs（构建脚本），它可以在编译前运行，
+//    并通过 println!("cargo:rustc-env=MY_VAR=123"); 强行给编译器注入自定义的环境变量。
+//    这时候你用 env!("MY_VAR") 也能读到 123，这和 Cargo.toml 更是毫无关系。  
+
+// 举例：当 Cargo 编译你的代码时，看到 [package] 下的 name = "calc"，
+// 它就会自动生成一个环境变量 CARGO_PKG_NAME="calc" 传给编译器。
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const USAGE: &str = "\
@@ -61,17 +74,34 @@ const REPL_HELP: &str = "\
 
 fn main() -> ExitCode {
     match run() {
+        // ok中为什么有个括号
+        // 因为run()返回一个result,定义是：
+        // enum Result<T, E> {
+        //     Ok(T),
+        //     Err(E),
+        // }
+        // Ok 变体需要一个类型参数 T。当 run() 成功时不需要返回任何有用数据，
+        // 但我们仍然得给 T 填一个类型——这时就用单元类型 ()，表示"没有有意义的值"。
+        // 严格说，() 的官方名称是单元类型（unit type），不是"空元组"。
+        // 虽然它在语法上长得像元组，但两者在 Rust 里是区分开的。
+        // 而 () 是零元组，Rust 专门给它一个名字叫 unit type，并且它是唯一一个"零元组"的特例
+        // 从类型系统角度，它的正式称谓和语义角色是"单元类型"，代表"无信息的值"。
+        // 语法形态上：() 是零元组，你也可以口语叫它"空元组"；
+        // 正式术语和语义上：它是单元类型。
+        // 所以严格来说，它是单元类型，"空元组"只是对它形态的通俗描述，不是 Rust 的正式叫法。
         Ok(()) => ExitCode::SUCCESS,
         Err(code) => ExitCode::from(code),
     }
 }
 
+// 为什么用run()函数，而不是把逻辑写在main()里？
 // 这样做的好处：
-// 资源能正常释放	函数返回时，局部变量的 Drop 会正常执行，文件、锁、连接都能清理。
-// 可测试	你可以直接调用 run() 并断言它返回 Ok 还是 Err(2)，不会杀掉测试进程。
-// 控制流清晰	所有错误出口都通过返回值体现，一眼能看出程序可能以哪些码退出。
-// 职责单一	run() 只负责业务逻辑，main 只负责“把结果翻译成进程退出码”。
-// 可复用	run() 可以被别的代码当普通函数调用，不绑死在“进程入口”这个角色上。
+// 1.资源能正常释放	函数返回时，局部变量的 Drop 会正常执行，文件、锁、连接都能清理。
+// 2.可测试	你可以直接调用 run() 并断言它返回 Ok 还是 Err(2)，不会杀掉测试进程。
+// 3.控制流清晰	所有错误出口都通过返回值体现，一眼能看出程序可能以哪些码退出。
+// 4.职责单一	run() 只负责业务逻辑，main 只负责“把结果翻译成进程退出码”。
+// 5.可复用	run() 可以被别的代码当普通函数调用，不绑死在“进程入口”这个角色上。
+
 /// 程序主体：把「退出码」显式建模成 `Result<(), u8>`，避免到处 `process::exit`。
 fn run() -> Result<(), u8> {
     let mut interactive = false;
