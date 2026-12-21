@@ -52,6 +52,11 @@ pub struct Session {
 }
 
 impl Session {
+
+    // #[must_use]
+    // 这只是一个警告工具，不是类型系统强制规则。如果你确实想忽略返回值，
+    // 可以用 let _ = ... 或 drop(...) 来明确表达意图，警告就会消失。
+
     /// 创建一个新会话（内置常量已就绪）。
     #[must_use]
     pub fn new() -> Self {
@@ -116,6 +121,8 @@ mod tests {
     #[test]
     fn expression_result_is_stored_in_ans() {
         let mut session = Session::new();
+        // Rust 社区的惯例是：expect 的消息写期望/应该成立的条件，而不是失败原因
+        // 如果写：应当求值成功。  （这个可能更合适）
         assert_eq!(
             session.eval_line("2 ^ 5").expect("求值成功"),
             Output::Value(32.0)
@@ -165,9 +172,15 @@ mod tests {
     #[test]
     fn parse_errors_are_propagated() {
         let mut session = Session::new();
+        // assert!(...): 断言括号内表达式为 true，否则 panic。
+        // matches!(expr, pattern): 宏，判断 expr 是否匹配给定 pattern，返回 bool。它不提取绑定值，只做“是否匹配”的判断。
         assert!(matches!(
             session.eval_line("1 +"),
             Err(CalcError::UnexpectedEof { .. })
         ));
+
+        // 为什么用 matches! 而不是 assert_eq!
+        // 因为 CalcError::UnexpectedEof 可能带有字段（位置信息等），
+        // 而且 CalcError 未必实现 PartialEq。用 matches! + { .. } 可以只检查变体类型，忽略具体字段值，更灵活。
     }
 }

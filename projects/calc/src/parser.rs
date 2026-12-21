@@ -15,6 +15,7 @@
 //! args     := [ expr (',' expr)* ]
 //! ```
 
+
 use std::iter::Peekable;
 use std::vec::IntoIter;
 
@@ -28,14 +29,19 @@ use crate::token::{Token, TokenKind};
 const PREFIX_BINDING_POWER: u8 = 5;
 
 /// 语法分析器：消费 token 流，产出 AST。
+// AST = Abstract Syntax Tree（抽象语法树）。它是编译器/解释器把源代码变成结构化数据后的一种树形表示。
 #[derive(Debug, Clone)]
 pub struct Parser {
     /// `Peekable` 让我们「看一眼下一个 token」而不消耗它。
+    // Vec<Token>::into_iter() 返回的就是一个迭代器，即IntoIter<Token>
+    // 调用 .next() 会逐个产出 Vec 里的每个 Token
     tokens: Peekable<IntoIter<Token>>,
 }
 
 impl Parser {
     /// 用已切好的 token 列表构造分析器。
+    // 编译器提示属性（attribute），意思是：如果这个值被产生出来却没有被使用，编译器会给出警告。
+    // let _ = 显式表示不需要警告
     #[must_use]
     pub fn new(tokens: Vec<Token>) -> Self {
         Self {
@@ -132,6 +138,9 @@ impl Parser {
             TokenKind::Number(value) => Expr::Number(value),
             TokenKind::Ident(name) => {
                 // 标识符后面紧跟 `(` 说明是函数调用
+                // matches! 是一个宏，用来判断某个值是否匹配给定的模式
+                // matches!(expression, pattern)
+                // 如果 expression 匹配 pattern，返回 true；否则 false
                 if matches!(
                     self.peek(),
                     Some(Token {
@@ -313,17 +322,33 @@ pub fn parse(input: &str) -> Result<Stmt, CalcError> {
     Parser::parse(input)
 }
 
+// 条件编译属性（conditional compilation attribute），用于告诉编译器：这段代码只在测试模式下编译。
 #[cfg(test)]
+// 模块可以内联写（如下），也可以指向文件（mod foo; 对应 foo.rs）。mod tests { ... } 是内联模块。
+// 为什么测试模块习惯叫 tests
+// 这只是社区约定，不是语法强制。Rust 官方书（The Book）推荐把单元测试放在一个叫 tests 的模块里。
+// 编译器不关心名字，叫 my_tests 也能工作。约定俗成的好处是可读性一致。
+// cargo test：mod tests 被编译并运行其中的 #[test] 函数。
 mod tests {
+    // 模块是独立的命名空间。tests 模块内的代码默认看不到父模块（即当前文件所在模块）的项。
+    // super 指父模块，use super::* 把父模块所有可见项导入进来，这样测试里能直接调用被测函数。
     use super::*;
 
     /// 解析并回显，用字符串断言 AST 结构（含括号），比层层 match 直观。
     fn ast_of(input: &str) -> String {
+        // expect("解析失败") 的作用就是
+        // 如果是 Ok(stmt)：把里面的 stmt 拿出来并返回
+        // 如果是 Err(e)：直接 panic，测试失败
+        // 另外，这里的“取出”是 Rust 里的所有权移动：expect 会拿走 Result，
+        // 把里面的 Stmt 交出来；随后 .to_string() 又生成字符串并作为函数返回值返回。
+        // 并不是复制一份留在原处。
         parse(input).expect("解析失败").to_string()
     }
 
     #[test]
     fn parse_single_number() {
+        // ! 表示这是一次宏调用（macro invocation），不是普通函数调用
+        // 宏在编译期展开成代码
         assert_eq!(ast_of("42"), "42");
     }
 
@@ -383,6 +408,11 @@ mod tests {
             }
         );
     }
+
+    // parser.rs中为什么第394行用了 ast_of，401行却用stmt直接相等来判断
+    // 从代码看，两种写法都能用
+    // 所以这里大概率是：前面的表达式测试想看“AST 显示出来长什么样”，所以字符串断言更直观；
+    // 赋值语句测试想确认具体是 Assign 变体及其字段，所以直接拿 Stmt 结构比较更严格。
 
     #[test]
     fn empty_input_is_an_error() {

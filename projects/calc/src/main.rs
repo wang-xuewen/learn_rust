@@ -16,6 +16,11 @@ use std::process::ExitCode;
 
 // 能这么写，是因为lib.rs中已经重新导出了。
 // lib.rs是一个独立的另外的crate,详细说明请看lib.rs中的注释
+// 为什么这里是calc:: 而不是Crate:: 
+// 核心原因：src/lib.rs 和 src/main.rs 是两个独立的 crate
+// 这里的 calc:: 指的是 lib.rs 编译出来的库 crate
+// lib.rs中 crate:: 指的是 library crate 的根，也就是 lib.rs 自己
+// 在 main.rs 里面，crate:: 指的是 binary crate 的根，也就是 main.rs 自己
 use calc::{format_number, functions, Output, Session};
 
 // env! 是 Rust 的一个内置宏，它的作用是在编译期（而不是运行期）读取环境变量，
@@ -120,6 +125,7 @@ fn run() -> Result<(), u8> {
                 println!("calc {VERSION}");
                 return Ok(());
             }
+            // let 是用来声明新变量的，而这里 interactive 已经存在了，只是在赋值
             "-i" | "--interactive" => interactive = true,
             // other:一个绑定变量，把当前匹配的值绑定到 other 上（相当于 _ 的具名版本）
             // if ... 守卫条件，只有条件为 true 时才走这个分支
@@ -154,7 +160,13 @@ fn run() -> Result<(), u8> {
     }
 
     // 2) 终端（或显式 -i）：交互式 REPL
+    // is_terminal: 判断标准输入（stdin）当前是否连接着一个交互式终端（TTY）。
+    // 如果连着终端，它就返回 true；如果是被管道或文件重定向了，就返回 false
+    // 典型用途：区分“手动输入”和“管道输入”
     if interactive || io::stdin().is_terminal() {
+        // map_err: Result 上的一个方法，作用是：当 Result 是 Err 时，
+        // 把错误值用闭包转换成另一种类型；如果是 Ok，则原样透传。
+        // map_err 把 Err 里原来装的值，替换成闭包返回的新值。
         return repl(&mut session).map_err(|err| {
             eprintln!("读取输入失败: {err}");
             1
@@ -177,19 +189,23 @@ fn repl(session: &mut Session) -> io::Result<()> {
 
         input.clear();
         let read = io::stdin().read_line(&mut input)?;
+        // 在 Rust 中，当你在终端按下 Ctrl-D（表示 EOF，即输入流结束）后，read_line 返回的 read 值确实是 0。
         if read == 0 {
             // EOF（Ctrl-D），友好地退出
             println!();
             break;
         }
 
+        // read_line 是从标准输入流 stdin 读取内容
+        // print!("> ") 是写到标准输出流 stdout，只负责显示提示符，不会进入 stdin。
+        // 所以 line中不会包含 > 这个符号
         let line = input.trim();
         match line {
             "" => continue,
             ":q" | ":quit" | ":exit" => break,
             ":h" | ":help" | "?" => print!("{REPL_HELP}"),
-            ":vars" => print_vars(session),
-            ":funcs" => print_funcs(),
+            ":vars" => print_vars(session),// `:vars`：按名字排序打印变量（HashMap 本身无序，展示时需要排序）。
+            ":funcs" => print_funcs(),// `:funcs`：列出内置函数及其说明。
             _ => match session.eval_line(line) {
                 Ok(output) => print_output(&output),
                 Err(err) => eprintln!("错误: {err}"),
@@ -202,6 +218,15 @@ fn repl(session: &mut Session) -> io::Result<()> {
 /// 批量模式：逐行读取 stdin 并计算，遇到错误继续（最后返回非零退出码）。
 fn batch(session: &mut Session) -> Result<(), u8> {
     let mut failed = false;
+    // 为什么用lock
+    // .lock() 的作用是获取标准输入流（Stdin）的独占访问权
+    // .lines() 返回的是一个迭代器，它的本质是：每次 next() 时才去底层缓冲区读一行。
+    // 也就是说，读取动作分散在多次 next() 调用里，跨越了迭代器的整个生命周期，而不是集中在一次方法调用中
+    // 性能考量：如果在循环中逐行读取，显式加锁一次比每次调用都隐式加锁更高效，避免了反复争抢锁的开销
+
+    // 从 Rust 1.62 开始，Stdin 自身提供了一个 lines() 方法。它的内部实现是 self.lock().lines()，
+    // 也就是帮你隐式完成了加锁，并返回一个持有锁的迭代器。
+    // 所以 io::stdin().lines() 和 io::stdin().lock().lines() 在功能上是等价的，前者只是更简短
     for line in io::stdin().lock().lines() {
         match line {
             Ok(line) => match session.eval_line(&line) {
@@ -235,12 +260,13 @@ fn print_output(output: &Output) {
 
 /// `:vars`：按名字排序打印变量（HashMap 本身无序，展示时需要排序）。
 fn print_vars(session: &Session) {
+    // Vec<_> 告诉 collect 收集成 Vec，元素类型 _ 由迭代器元素自动推断，即 (&str, T)。最终得到 Vec<(&str, T)>。
     let mut vars: Vec<_> = session
         .context()
         .vars()
-        .iter()
-        .map(|(name, value)| (name.as_str(), *value))
-        .collect();
+        .iter()// 迭代器：产出 (&String, &T) ，官方库中定义，只要你调用 iter()，拿到的就是一对引用，而不是所有权值
+        .map(|(name, value)| (name.as_str(), *value)) // map 是惰性的。它只定义“怎么转换”，并不立刻执行。真正执行发生在下游消费迭代器时
+        .collect();// 把每个元素依次取出、转换，然后放进目标容器。消费者：驱动执行，收集成 Vec<(&str,T)>
     vars.sort_by(|a, b| a.0.cmp(b.0));
 
     if vars.is_empty() {
@@ -255,6 +281,7 @@ fn print_vars(session: &Session) {
 /// `:funcs`：列出内置函数及其说明。
 fn print_funcs() {
     for func in functions() {
+        // 按左对齐、宽度 7 个字符打印 func.name，然后打印 func.help
         println!("{:<7} {}", func.name, func.help);
     }
 }

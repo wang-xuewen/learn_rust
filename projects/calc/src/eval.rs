@@ -18,6 +18,9 @@ use crate::ast::{BinaryOp, Expr, UnaryOp};
 use crate::error::CalcError;
 
 /// 上一次计算结果的变量名。
+// const: 编译期常量，而不是变量,会被内联到使用处，没有固定的内存地址
+// "ans" 是字符串字面量，它在编译后会被放进二进制的只读数据段（rodata）
+// 内联的是 &str 这个“胖指针”（指针 + 长度），指针指向的字符串字节仍在静态数据段里，不会把字符串内容复制到每个使用处。
 pub const ANS: &str = "ans";
 
 /// 函数的参数个数约束。
