@@ -28,7 +28,6 @@ pub struct Lexer<'a> {
     // Peekable: 可偷窥的，可预览的；
 
     // 想要业务上强制input 和 chars同源，必须在 `new` 构造函数里绑定：
-
     /// 带下标的字符迭代器；`Peekable` 让我们能「偷看」下一个字符而不消耗它。
     chars: Peekable<CharIndices<'a>>,
     /// 是否已经吐出过 `Eof`，避免无限循环。
@@ -119,7 +118,7 @@ impl<'a> Lexer<'a> {
 // <'_> 里的 '_ 是匿名生命周期占位符，意思是「这里有一个生命周期参数，但我懒得（也不需要）给它起名字，编译器你自己推断去」。
 // 为什么这里用 '_ 而不是 'a
 // 关键看 impl 块内部需不需要引用这个生命周期,
-// 在 impl Iterator for Lexer<'_>（lexer.rs:100）里，next 的签名是 
+// 在 impl Iterator for Lexer<'_>（lexer.rs:100）里，next 的签名是
 // fn next(&mut self) -> Option<Self::Item> —— 全程只用到 self，
 // 没有任何地方需要把生命周期写出来。既然用不到名字，就没必要起名，用 _ 更简洁。
 impl Iterator for Lexer<'_> {
@@ -186,7 +185,7 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, CalcError> {
     // Result 类型也实现了 FromIterator trait
     // 意味着：你可以把一个 Result 的迭代器直接 .collect() 成一个 Result<集合, 错误>——全 Ok 就成功，
     // 遇到第一个 Err 就整体失败并短路。 这是 Rust 里把“逐个可能失败的操作”聚合成“整体成功或失败”的常用惯用法。
-    
+
     // Lexer 结构体实现了Iterator trait。此处就会调用Iterator的collect的方法
     // Rust 的方法解析顺序是：先看实例自身的方法，没有就去看它实现的 trait 上的方法。
     // Lexer 没有声明 collect，于是回退到 Iterator trait —— 找到就调用。
@@ -305,7 +304,6 @@ mod tests {
 
         // ### `assert_eq!(a, b)`
         // 判断 **`a == b`**，专门用来判相等。
-
     }
 
     #[test]

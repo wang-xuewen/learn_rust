@@ -16,7 +16,7 @@ use std::process::ExitCode;
 
 // 能这么写，是因为lib.rs中已经重新导出了。
 // lib.rs是一个独立的另外的crate,详细说明请看lib.rs中的注释
-// 为什么这里是calc:: 而不是Crate:: 
+// 为什么这里是calc:: 而不是Crate::
 // 核心原因：src/lib.rs 和 src/main.rs 是两个独立的 crate
 // 这里的 calc:: 指的是 lib.rs 编译出来的库 crate
 // lib.rs中 crate:: 指的是 library crate 的根，也就是 lib.rs 自己
@@ -33,7 +33,7 @@ use calc::{format_number, functions, Output, Session};
 // 3. 来自 Cargo 运行上下文的信息。比如：CARGO_MANIFEST_DIR - 你的 Cargo.toml 所在的绝对路径等
 // 4. 来自 build.rs 的注入。如果你的项目有 build.rs（构建脚本），它可以在编译前运行，
 //    并通过 println!("cargo:rustc-env=MY_VAR=123"); 强行给编译器注入自定义的环境变量。
-//    这时候你用 env!("MY_VAR") 也能读到 123，这和 Cargo.toml 更是毫无关系。  
+//    这时候你用 env!("MY_VAR") 也能读到 123，这和 Cargo.toml 更是毫无关系。
 
 // 举例：当 Cargo 编译你的代码时，看到 [package] 下的 name = "calc"，
 // 它就会自动生成一个环境变量 CARGO_PKG_NAME="calc" 传给编译器。
@@ -133,7 +133,7 @@ fn run() -> Result<(), u8> {
             //     通常表示“标准输入/标准输出”，而不是一个选项
             // 这个变量只在守卫条件和该分支的代码块内有效，出了这个分支就不存在
             other if other.starts_with('-') && other != "-" => {
-                eprintln!("未知选项: {other}\n");   // eprintln！输出到标准错误（stderr）
+                eprintln!("未知选项: {other}\n"); // eprintln！输出到标准错误（stderr）
                 eprint!("{USAGE}");
                 return Err(2);
             }
@@ -204,8 +204,8 @@ fn repl(session: &mut Session) -> io::Result<()> {
             "" => continue,
             ":q" | ":quit" | ":exit" => break,
             ":h" | ":help" | "?" => print!("{REPL_HELP}"),
-            ":vars" => print_vars(session),// `:vars`：按名字排序打印变量（HashMap 本身无序，展示时需要排序）。
-            ":funcs" => print_funcs(),// `:funcs`：列出内置函数及其说明。
+            ":vars" => print_vars(session), // `:vars`：按名字排序打印变量（HashMap 本身无序，展示时需要排序）。
+            ":funcs" => print_funcs(),      // `:funcs`：列出内置函数及其说明。
             _ => match session.eval_line(line) {
                 Ok(output) => print_output(&output),
                 Err(err) => eprintln!("错误: {err}"),
@@ -264,9 +264,9 @@ fn print_vars(session: &Session) {
     let mut vars: Vec<_> = session
         .context()
         .vars()
-        .iter()// 迭代器：产出 (&String, &T) ，官方库中定义，只要你调用 iter()，拿到的就是一对引用，而不是所有权值
+        .iter() // 迭代器：产出 (&String, &T) ，官方库中定义，只要你调用 iter()，拿到的就是一对引用，而不是所有权值
         .map(|(name, value)| (name.as_str(), *value)) // map 是惰性的。它只定义“怎么转换”，并不立刻执行。真正执行发生在下游消费迭代器时
-        .collect();// 把每个元素依次取出、转换，然后放进目标容器。消费者：驱动执行，收集成 Vec<(&str,T)>
+        .collect(); // 把每个元素依次取出、转换，然后放进目标容器。消费者：驱动执行，收集成 Vec<(&str,T)>
     vars.sort_by(|a, b| a.0.cmp(b.0));
 
     if vars.is_empty() {

@@ -52,7 +52,6 @@ pub struct Session {
 }
 
 impl Session {
-
     // #[must_use]
     // 这只是一个警告工具，不是类型系统强制规则。如果你确实想忽略返回值，
     // 可以用 let _ = ... 或 drop(...) 来明确表达意图，警告就会消失。

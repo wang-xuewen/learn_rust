@@ -62,7 +62,7 @@ pub struct Function {
     /// 函数名。
     // &'static str 并不要求字符串「必须在堆或栈里全局变量区」，
     //     字面量本质上在二进制静态区，但语义上统一表现为「全局有效、永不失效」
-    //     
+    //
     pub name: &'static str,
     /// 参数个数约束。
     pub arity: Arity,
@@ -442,13 +442,13 @@ pub trait Evaluate {
 impl Evaluate for Expr {
     fn evaluate(&self, ctx: &Context) -> Result<f64, CalcError> {
         match self {
-                // 因为 self 是 &Expr（引用）,value 自动按引用绑定，即 value: &f64
-                // 所以得用 * 把 &f64 解引用成 f64
-                // f64 实现了 Copy，所以 * 是直接按位拷贝出一个新的 f64，开销为零、
-                // 且不需要拿走所有权。Ok(*value) 不会消耗原来的 Expr，方法结束后 self 依然完好。
+            // 因为 self 是 &Expr（引用）,value 自动按引用绑定，即 value: &f64
+            // 所以得用 * 把 &f64 解引用成 f64
+            // f64 实现了 Copy，所以 * 是直接按位拷贝出一个新的 f64，开销为零、
+            // 且不需要拿走所有权。Ok(*value) 不会消耗原来的 Expr，方法结束后 self 依然完好。
             Expr::Number(value) => Ok(*value),
-                // ok_or_else 是 Option<T> 上的方法，用于把 Option 转成 Result，
-                // 在 None 时通过闭包惰性生成错误值。
+            // ok_or_else 是 Option<T> 上的方法，用于把 Option 转成 Result，
+            // 在 None 时通过闭包惰性生成错误值。
             Expr::Var(name) => ctx
                 .get(name)
                 .ok_or_else(|| CalcError::UnknownVariable { name: name.clone() }),
@@ -602,7 +602,6 @@ mod tests {
 
     #[test]
     fn division_by_zero_is_an_error() {
-
         // .expect(msg) → "这里必须是 Ok，否则 panic 打 msg"
         // .expect_err(msg) → "这里必须是 Err，否则 panic 打 msg"
 

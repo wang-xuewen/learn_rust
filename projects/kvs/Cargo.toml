@@ -1,0 +1,19 @@
+[package]
+name = "kvs"
+description = "并发异步键值存储服务：自研 RESP 协议、分片并发、WAL 持久化、tokio 异步网络"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+readme = "README.md"
+keywords = ["database", "key-value", "async", "tokio", "wal"]
+categories = ["database-implementations", "network-programming"]
+publish = false
+
+[dependencies]
+clap = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true

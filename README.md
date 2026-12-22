@@ -11,8 +11,9 @@ learn_rust/
 ├── README.md               # 本文件
 ├── how_to.md               # 学习路线图
 ├── .github/workflows/ci.yml# CI：fmt / clippy / test / release build
-└── projects/
-    └── calc/               # 项目 #1：命令行表达式计算器
+├── projects/
+│   ├── calc/               # 项目 #1：命令行表达式计算器
+│   └── kvs/                # 项目 #2：并发异步键值存储服务
 ```
 
 ## 已收录项目
@@ -20,6 +21,9 @@ learn_rust/
 | # | 项目 | 主题 | Level | 状态 |
 | --- | --- | --- | --- | --- |
 | 1 | [`calc`](./projects/calc) | 表达式解析、字符串、错误处理、match | L1 | ✅ 完成 |
+| 2 | [`kvs`](./projects/kvs) | 并发异步 KV 存储：零拷贝协议、分片锁、WAL、tokio | L2/L3 | ✅ 完成 |
+
+`kvs` 附带 [`INTERVIEW.md`](./projects/kvs/INTERVIEW.md)：设计取舍、高频追问与完整回答、真实踩坑记录，适合作为面试作品集。
 
 后续候选（来自 `how_to.md` 的 Level 1 清单）：`wc` 复刻（文件 IO + 迭代器）、JSON 简易解析器（手写词法）、猜数字游戏（扩展版）。
 

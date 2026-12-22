@@ -176,7 +176,7 @@ impl fmt::Display for Expr {
 
             // write! 宏本身不需要手动导入——它是 macro_rules! 宏，
             // Rust 会自动把 std 里的宏放进作用域（属于「macro prelude」）。
-            // 你文件里写的 use std::fmt; 是为了用 fmt::Formatter、fmt::Result、fmt::Display 
+            // 你文件里写的 use std::fmt; 是为了用 fmt::Formatter、fmt::Result、fmt::Display
             // 这些类型/trait，而不是为了 write!。
             Self::Number(n) => write!(f, "{n}"),
             Self::Var(name) => write!(f, "{name}"),

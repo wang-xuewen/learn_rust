@@ -15,7 +15,6 @@
 //! args     := [ expr (',' expr)* ]
 //! ```
 
-
 use std::iter::Peekable;
 use std::vec::IntoIter;
 
@@ -55,7 +54,6 @@ impl Parser {
     ///
     /// 词法或语法错误时返回 [`CalcError`]。
     pub fn parse(input: &str) -> Result<Stmt, CalcError> {
-
         // tokenize(input) 返回 Result<Vec<Token>, CalcError>
         // 把 “1 + 2222” 这种字符串变成 [Token, Token, Token, ...] 这种列表
 
@@ -101,7 +99,6 @@ impl Parser {
             ) => Some(name.clone()),
             _ => None,
         };
-
 
         // self.parse_expr_bp(0) — 调用 Pratt 解析（优先级爬升法）的核心函数，解析一个表达式。
         // parse_expr_bp 是基于"绑定力 (binding power)"的表达式解析器，

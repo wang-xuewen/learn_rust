@@ -61,7 +61,6 @@
 
 #![cfg_attr(test, allow(clippy::panic, clippy::unwrap_used, clippy::expect_used))]
 
-
 // 声明一个名为 ast 的公开模块，并让编译器去加载对应的模块文件。
 // 编译器会去查找对应的源文件来填充这个模块的内容。
 // 如果不加 pub，ast 模块只在 crate 内部可见。
@@ -81,7 +80,7 @@ pub mod parser;
 pub mod session;
 pub mod token;
 
-// 容易混淆的是 use。pub mod ast; 是定义/声明模块并把文件内容挂进来；而 use crate::ast::Node; 
+// 容易混淆的是 use。pub mod ast; 是定义/声明模块并把文件内容挂进来；而 use crate::ast::Node;
 // 只是把某个项引入当前作用域，不创建模块。模块树是由 mod 声明构建的，lib.rs 作为 crate 根，
 // 它的 mod 声明决定了整个库的模块结构。
 
