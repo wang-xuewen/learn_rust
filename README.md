@@ -13,7 +13,8 @@ learn_rust/
 ├── .github/workflows/ci.yml# CI：fmt / clippy / test / release build
 ├── projects/
 │   ├── calc/               # 项目 #1：命令行表达式计算器
-│   └── kvs/                # 项目 #2：并发异步键值存储服务
+│   ├── kvs/                # 项目 #2：并发异步键值存储服务
+│   └── ledger/             # 项目 #3：异步 HTTP 账本服务
 ```
 
 ## 已收录项目
@@ -22,8 +23,9 @@ learn_rust/
 | --- | --- | --- | --- | --- |
 | 1 | [`calc`](./projects/calc) | 表达式解析、字符串、错误处理、match | L1 | ✅ 完成 |
 | 2 | [`kvs`](./projects/kvs) | 并发异步 KV 存储：零拷贝协议、分片锁、WAL、tokio | L2/L3 | ✅ 完成 |
+| 3 | [`ledger`](./projects/ledger) | 生产级 HTTP 服务：axum / sqlx / serde / tracing / SSE / 事务与幂等 / 属性测试 / 基准测试 | L3 | ✅ 完成 |
 
-`kvs` 附带 [`INTERVIEW.md`](./projects/kvs/INTERVIEW.md)：设计取舍、高频追问与完整回答、真实踩坑记录，适合作为面试作品集。
+`kvs` 与 `ledger` 互补：前者证明 Rust 语言与系统功底，后者证明生产生态与工程落地能力。两者都附带 [`INTERVIEW.md`](./projects/kvs/INTERVIEW.md)（[`ledger/INTERVIEW.md`](./projects/ledger/INTERVIEW.md)）：设计取舍、高频追问与完整回答、真实踩坑记录，适合作为面试作品集。
 
 后续候选（来自 `how_to.md` 的 Level 1 清单）：`wc` 复刻（文件 IO + 迭代器）、JSON 简易解析器（手写词法）、猜数字游戏（扩展版）。
 
