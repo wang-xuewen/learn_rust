@@ -27,6 +27,13 @@ cargo run -p kvs -- --addr 127.0.0.1:6379
 cargo run -p kvs -- --addr 127.0.0.1:6379 --wal /tmp/kvs.wal --shards 16
 
 # 另开终端，用 nc 手工发 RESP 命令
+# RESP（Redis Serialization Protocol）
+# 本命令等价于依次发送这两条命令：
+# SET k v
+# GET k
+# nc 是 netcat 的缩写，是一个通用的网络工具，被称为“网络瑞士军刀”。
+# 它可以建立 TCP/UDP 连接、发送数据、监听端口、扫描端口等。在这里，
+# 它的作用很简单：把 printf 输出的字节流原样通过 TCP 连接发送给 Redis 服务器，并把服务器的回复打印到终端
 printf '*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n*2\r\n$3\r\nGET\r\n$1\r\nk\r\n' | nc 127.0.0.1 6379
 # 输出：+OK\r\n$1\r\nv\r\n
 
@@ -97,7 +104,10 @@ projects/kvs
 ```
 
 ## 这个项目练到了哪些 Rust 特性
-
+Cow 是 Rust 标准库中的一种写时克隆（Clone-on-Write）智能指针。
+它可以在“借用数据”和“拥有数据”之间灵活切换，核心目的是延迟克隆：只在真正需要修改数据时才进行复制，从而避免不必要的内存分配。
+Cow 实现了 Deref，因此你可以像使用普通引用一样直接调用只读方法，不会触发克隆
+Cow 常用于函数参数或结构体字段，当你不确定是否需要修改数据，或者希望在只读场景下避免复制开销时，它是一个很好的选择。
 | 特性 | 代码位置与体现 |
 | --- | --- |
 | **所有权 / 借用 / 生命周期** | `protocol::parse<'a>(&'a [u8]) -> Result<Option<(Resp<'a>, usize)>, _>` 全程零拷贝；`command::Command<'a>` 借出 `Cow<'a, str>`；测试验证切片指针仍在输入缓冲区内 |
